@@ -15,7 +15,7 @@
 
   var doc = document, root = doc.documentElement, body = doc.body;
   if (!body) return;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = document.documentElement.getAttribute('data-motion') === 'force' ? false : window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var seen = new WeakSet();
   var bands = [];
   var cardRects = new Map();
@@ -200,6 +200,7 @@
 
       if (it.band) {
         bands.push(e);
+        if (window.__hwMotion) window.__hwMotion.band(e);
         var b = it.band;
         if (b.solid && !b.img && b.h <= 3200) {
           if (b.l > 0.6) e.classList.add(lightBands++ % 2 ? 'nb-mesh-b' : 'nb-mesh-a');
@@ -214,10 +215,13 @@
           var parent = e.parentElement;
           var n = siblingIndex.get(parent) || 0;
           siblingIndex.set(parent, n + 1);
-          e.style.setProperty('--nb-d', Math.min(n, 5) * 70 + 'ms');
-          e.__nbFx = it.fx;
-          e.classList.add('nb-wait');
-          io.observe(e);
+          // the motion layer (scripts/motion.js) plays the entrance when it is present
+          if (!(window.__hwMotion && window.__hwMotion.reveal(e, it.fx))) {
+            e.style.setProperty('--nb-d', Math.min(n, 5) * 70 + 'ms');
+            e.__nbFx = it.fx;
+            e.classList.add('nb-wait');
+            io.observe(e);
+          }
         }
       }
     }
@@ -415,9 +419,84 @@
     doc.documentElement.addEventListener('pointerleave', function () { glow.classList.remove('nb-on'); });
   }
 
+  // ---- day / night: media that cannot follow the palette on its own ------------------------
+  function bgLum(el) {
+    for (var e = el; e; e = e.parentElement) {
+      var c = getComputedStyle(e);
+      if (/url\(/.test(c.backgroundImage)) return null;
+      var b = rgba(c.backgroundColor);
+      if (b[3] >= 0.9) return lum(b);
+    }
+    return 1;
+  }
+  // one-colour transparent logos: 'light', 'dark' or '' (leave alone)
+  function inkOf(img) {
+    if (img.__nbInk !== undefined) return img.__nbInk;
+    var kind = '';
+    try {
+      var cv = doc.createElement('canvas'); cv.width = cv.height = 32;
+      var g = cv.getContext('2d'); g.drawImage(img, 0, 0, 32, 32);
+      var d = g.getImageData(0, 0, 32, 32).data, n = 0, sum = 0, chroma = 0, white = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 60) continue;
+        n++; sum += (d[i] + d[i + 1] + d[i + 2]) / 765;
+        chroma += (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 255;
+        if (Math.min(d[i], d[i + 1], d[i + 2]) > 215) white++;
+      }
+      if (n && n < 1024 * 0.8 && chroma / n < 0.12) kind = sum / n > 0.7 ? 'light' : sum / n < 0.3 ? 'dark' : '';
+      // artwork drawn largely in white ink (e.g. a white wordmark with a coloured mark) follows the page too
+      if (!kind && n && n < 1024 * 0.8 && white / n >= 0.25) kind = 'light';
+    } catch (e) { kind = ''; }
+    return (img.__nbInk = kind);
+  }
+  function fixMedia() {
+    var imgs = body.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      if (!img.complete || !img.naturalWidth) continue;
+      if (img.classList.contains('nb-art')) continue; // transparent glow artwork: follows the page palette as is
+      var r = img.getBoundingClientRect();
+      if (r.width < 16 || r.height < 10) continue;
+      var kind = inkOf(img);
+      if (kind) {
+        img.classList.add('nb-mono');
+        var bl = kind === 'dark' ? bgLum(img) : null;
+        img.classList.toggle('nb-ink-light', bl !== null && bl < 0.15);
+        continue;
+      }
+      // a photo laid behind text: keep the whole block (photo + its white text) as it is
+      var cs = getComputedStyle(img), host = img.offsetParent;
+      if ((cs.position === 'absolute' || cs.position === 'fixed') && host && host !== body && host !== root) {
+        var hr = host.getBoundingClientRect();
+        if (hr.width * hr.height > 0 && (r.width * r.height) / (hr.width * hr.height) >= 0.8 && ownText(host).length > 0) host.classList.add('nb-keep');
+      }
+    }
+    // photo backgrounds
+    var boxes = body.querySelectorAll('div,section,a,article,li,figure,header,span');
+    for (var k = 0; k < boxes.length; k++) {
+      var el = boxes[k];
+      if (el.__nbBgSeen) continue;
+      var br = el.getBoundingClientRect();
+      if (br.width < 24 || br.height < 14) continue;
+      el.__nbBgSeen = true;
+      if (br.width < 160 || br.height < 100) continue;
+      if (/url\([^)]*\.(jpe?g|webp|avif)/i.test(getComputedStyle(el).backgroundImage)) el.classList.add('nb-keep');
+    }
+    var kept = body.querySelectorAll('.nb-keep img');
+    for (var q = 0; q < kept.length; q++) kept[q].classList.add('nb-nokeep');
+  }
+  var mediaTimer = 0;
+  function fixMediaSoon(ms) { clearTimeout(mediaTimer); mediaTimer = setTimeout(fixMedia, ms || 250); }
+  doc.addEventListener('load', function (ev) { if (ev.target && ev.target.tagName === 'IMG') fixMediaSoon(200); }, true);
+  if ('MutationObserver' in window) {
+    new MutationObserver(function () { fixMediaSoon(520); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+  fixMediaSoon(60);
+  window.addEventListener('load', function () { fixMediaSoon(400); });
+
   // ---- lifecycle ------------------------------------------------------------------------
   var scanTimer = 0;
-  function scanSoon(ms) { clearTimeout(scanTimer); scanTimer = setTimeout(function () { scan(); sweep(); }, typeof ms === 'number' ? ms : 160); }
+  function scanSoon(ms) { clearTimeout(scanTimer); scanTimer = setTimeout(function () { scan(); sweep(); fixMediaSoon(300); }, typeof ms === 'number' ? ms : 160); }
 
   detectScroller();
   scan();

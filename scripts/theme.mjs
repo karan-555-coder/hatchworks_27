@@ -31,11 +31,18 @@ export const PALETTE = {
 };
 const P = PALETTE;
 
+// Night mode: light surfaces and the dark text on them are emitted as rgb(var(--nd-*, <day rgb>)),
+// so the day palette is the fallback and styles/aurora.css only has to define the --nd-* set under
+// html[data-theme="dark"]. Text tokens (--nb-*-t) are inherited per surface: accent / pastel fills
+// reset them (initial) so their dark text stays dark at night.
+const KEEP = '--nb-ink-t:initial;--nb-ink2-t:initial;--nb-grey-t:initial;--nb-deep-t:initial';
+const FLIP = '--nb-ink-t:var(--nd-ink-t);--nb-ink2-t:var(--nd-ink2-t);--nb-grey-t:var(--nd-grey-t);--nb-deep-t:var(--nd-deep-t)';
 const CTX = {
+  keep: `--nb-accent:${P.violet};--nb-fg:${P.ink};--nb-line:${P.line};--nb-orange-t:#e2552f;--nb-ga:#6d28d9;--nb-gb:#db2777;--nb-gc:#f26a2e;${KEEP}`,
   dark: `--nb-accent:${P.glow};--nb-white:${P.paper};--nb-fg:${P.paper};--nb-line:${P.inkLine};--nb-orange-t:#ff9a7a;--nb-ga:#d9c8ff;--nb-gb:#ff9bdc;--nb-gc:#ffc296`,
-  light: `--nb-accent:${P.violet};--nb-white:${P.paper};--nb-fg:${P.ink};--nb-line:${P.line};--nb-orange-t:#e2552f;--nb-ga:#6d28d9;--nb-gb:#db2777;--nb-gc:#f26a2e`,
-  brand: `--nb-accent:${P.indigo};--nb-white:${P.ink};--nb-fg:${P.ink};--nb-line:#8f76e0;--nb-orange-t:${P.ink};--nb-ga:${P.ink};--nb-gb:${P.indigo};--nb-gc:${P.ink}`,
-  orange: `--nb-accent:${P.ink};--nb-white:${P.ink};--nb-fg:${P.ink};--nb-line:#d9512f;--nb-orange-t:${P.ink};--nb-ga:${P.ink};--nb-gb:${P.ink};--nb-gc:${P.ink}`,
+  light: `--nb-accent:var(--nd-accent,${P.violet});--nb-white:${P.paper};--nb-fg:rgb(var(--nd-ink-t,11,7,20));--nb-line:rgb(var(--nd-line,227,218,245));--nb-orange-t:var(--nd-orange-t,#e2552f);--nb-ga:var(--nd-ga,#6d28d9);--nb-gb:var(--nd-gb,#db2777);--nb-gc:var(--nd-gc,#f26a2e);${FLIP}`,
+  brand: `--nb-accent:${P.indigo};--nb-white:${P.ink};--nb-fg:${P.ink};--nb-line:#8f76e0;--nb-orange-t:${P.ink};--nb-ga:${P.ink};--nb-gb:${P.indigo};--nb-gc:${P.ink};${KEEP}`,
+  orange: `--nb-accent:${P.ink};--nb-white:${P.ink};--nb-fg:${P.ink};--nb-line:#d9512f;--nb-orange-t:${P.ink};--nb-ga:${P.ink};--nb-gb:${P.ink};--nb-gc:${P.ink};${KEEP}`,
 };
 
 // ---- colour parsing -----------------------------------------------------------------
@@ -85,6 +92,13 @@ function family(r, g, b) {
 const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const withAlpha = (hex, a) => (a >= 0.999 ? hex : `rgba(${hexRgb(hex).join(',')},${+a.toFixed(3)})`);
 
+const tk = (name, rgb, a) => (a >= 0.999 ? `rgb(var(${name},${rgb.join(',')}))` : `rgba(var(${name},${rgb.join(',')}),${+a.toFixed(3)})`);
+const NIGHT_BG = { white: ['--nd-paper', P.paper], paper: ['--nd-paper2', P.paper2], mint: ['--nd-tint', P.tint], mintPale: ['--nd-tintpale', P.tintPale] };
+const NIGHT_GRAD = { white: ['--nd-paper', P.paper], paper: ['--nd-paper2', P.paper2], mintPale: ['--nd-paper', P.paper] };
+
+// warm off-whites (cream, beige): light, low-saturation colours outside the mapped palette
+const isCream = (r, g, b) => { const [, s, l] = hsl(r, g, b); return family(r, g, b) === 'other' && l > 0.8 && s < 0.45; };
+
 // role: bg | grad | text | border | var | svg
 function mapColor(tok, role, name = '') {
   const c = parse(tok);
@@ -96,10 +110,14 @@ function mapColor(tok, role, name = '') {
   let out = null;
   switch (role) {
     case 'bg':
+      if (a >= 0.5 && NIGHT_BG[f]) return tk(NIGHT_BG[f][0], hexRgb(NIGHT_BG[f][1]), a);
+      if (a >= 0.5 && f === 'silver') return tk('--nd-silver', [r, g, b].map(Math.round), a);
+      if (a >= 0.5 && isCream(r, g, b)) return tk('--nd-paper2', [r, g, b].map(Math.round), a);
       out = { white: P.paper, paper: P.paper2, ink: P.ink, ink2: P.ink2, teal: P.brand, mint: P.tint, mintPale: P.tintPale,
         deep: P.indigo, blue: P.blue, orange: P.orange }[f];
       break;
     case 'grad':
+      if (NIGHT_GRAD[f]) return tk(NIGHT_GRAD[f][0], hexRgb(NIGHT_GRAD[f][1]), a);
       out = { white: P.paper, paper: P.paper2, ink: P.ink, ink2: P.ink2, teal: P.mid, mint: P.soft, mintPale: P.paper,
         deep: P.indigo, blue: P.mid, orange: P.orange }[f];
       break;
@@ -107,12 +125,19 @@ function mapColor(tok, role, name = '') {
       if (f === 'white') return solid ? `var(--nb-white,${P.paper})` : withAlpha(P.paper, a);
       if (f === 'teal' || f === 'blue') return solid ? `var(--nb-accent,${P.violet})` : withAlpha(P.mid, a);
       if (f === 'orange') return solid ? `var(--nb-orange-t,#e2552f)` : withAlpha(P.orange, a);
-      out = { ink: P.ink, ink2: '#1d1730', mint: P.glow, mintPale: P.glow, deep: P.violet }[f];
+      if (f === 'ink') return tk('--nb-ink-t', hexRgb(P.ink), a);
+      if (f === 'ink2') return tk('--nb-ink2-t', [29, 23, 48], a);
+      if (f === 'deep') return tk('--nb-deep-t', hexRgb(P.violet), a);
+      // greys, and the muted slate tones used for secondary copy
+      if (f === 'grey' || (f === 'other' && hsl(r, g, b)[1] < 0.35 && hsl(r, g, b)[2] < 0.5)) return tk('--nb-grey-t', [r, g, b].map(Math.round), a);
+      out = { mint: P.glow, mintPale: P.glow }[f];
       break;
     case 'border':
       if ((f === 'paper' || f === 'silver') && solid) return `var(--nb-line,${P.line})`;
       if (f === 'teal' || f === 'mint' || f === 'blue') return solid ? `var(--nb-accent,${P.violet})` : withAlpha(P.mid, a);
-      out = { ink: P.ink, ink2: P.inkLine, deep: P.violet, orange: P.orange, mintPale: P.line }[f];
+      if ((f === 'ink' || f === 'ink2') && !solid) return tk('--nd-rule', hexRgb(P.ink), a);
+      if (f === 'mintPale') return tk('--nd-line', hexRgb(P.line), a);
+      out = { ink: P.ink, ink2: P.inkLine, deep: P.violet, orange: P.orange }[f];
       break;
     case 'svg':
       out = { white: P.paper, paper: P.paper2, ink: P.ink, ink2: P.ink2, teal: P.mid, blue: P.mid, mint: P.glow,
@@ -163,6 +188,17 @@ export function collectVars(text, table = new Map()) {
 let GLOBAL = new Map();
 let LOCAL = new Map();
 
+// Colours outside the mapped palette are still inlined where night mode needs to see them:
+// muted greys / slates used as text, and pastel fills (which keep their dark text at night).
+let ROLE_NOW = null;
+function inlinable(fam, color) {
+  if (KNOWN.has(fam)) return true;
+  if (fam === 'grey') return ROLE_NOW === 'text';
+  if (fam !== 'other') return false;
+  const c = parse(color), [, sat, l] = hsl(c[0], c[1], c[2]);
+  return ROLE_NOW === 'text' ? sat < 0.35 && l < 0.5 : ROLE_NOW === 'bg' && l > 0.6;
+}
+
 function lookup(name, depth = 0) {
   if (depth > 3) return null;
   for (const table of [LOCAL, GLOBAL]) {
@@ -175,9 +211,9 @@ function lookup(name, depth = 0) {
       const hit = lookup(e.alias, depth + 1);
       if (hit || !e.fallback) return hit;
       const c = parse(e.fallback);
-      return c && KNOWN.has(family(c[0], c[1], c[2])) ? e.fallback : null;
+      return c && inlinable(family(c[0], c[1], c[2]), e.fallback) ? e.fallback : null;
     }
-    return e.color && KNOWN.has(e.fam) ? e.color : null;
+    return e.color && inlinable(e.fam, e.color) ? e.color : null;
   }
   return null;
 }
@@ -228,8 +264,11 @@ function surfaceOf(value) {
     return all.every(x => x[3] >= 0.6 && ['ink', 'ink2', 'deep', 'blue', 'teal'].includes(family(x[0], x[1], x[2]))) &&
       all.some(x => ['ink', 'ink2', 'deep'].includes(family(x[0], x[1], x[2]))) ? 'dark' : null;
   }
-  return { ink: 'dark', ink2: 'dark', deep: 'dark', blue: 'dark', white: 'light', paper: 'light', mintPale: 'light', silver: 'light',
-    teal: 'brand', mint: 'light', orange: 'orange' }[f] || null;
+  const s = { ink: 'dark', ink2: 'dark', deep: 'dark', blue: 'dark', white: 'light', paper: 'light', mintPale: 'light', silver: 'light',
+    teal: 'brand', mint: 'light', orange: 'orange' }[f];
+  if (s) return s;
+  if (isCream(c[0], c[1], c[2])) return 'light';
+  return f === 'other' && hsl(c[0], c[1], c[2])[2] > 0.6 ? 'keep' : null;
 }
 
 export function themeDecls(body) {
@@ -249,6 +288,7 @@ export function themeDecls(body) {
     if (prop.startsWith('--')) role = 'var';
     else for (const [re, r] of ROLE) if (re.test(prop)) { role = r; break; }
     if (!role || (role === 'border' && SKIP_BORDER.test(prop))) return full;
+    ROLE_NOW = role;
     if (role !== 'var') value = inlineVars(value);
     let v;
     if (role === 'bg') {
@@ -311,7 +351,7 @@ export function themeJs(js) {
 }
 
 // ---- dist walker --------------------------------------------------------------------
-const SKIP = new Set(['aurora.css', 'aurora.js']);
+const SKIP = new Set(['aurora.css', 'aurora.js', 'motion.css', 'motion.js']);
 
 export async function themeDist(dist) {
   let css = 0, html = 0, js = 0;

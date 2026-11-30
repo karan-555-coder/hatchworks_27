@@ -1,0 +1,120 @@
+/*
+ * "Kinetic" motion layer, loaded after the Aurora skin.
+ *
+ * Presentation only: loader, page-transition curtain, cursor, and the helper classes
+ * scripts/motion.js uses for split headings, clip reveals, tilt and magnetic buttons.
+ * Everything here is inert without that script, and off under prefers-reduced-motion.
+ */
+
+/* ---------- smooth scroll (Lenis) ------------------------------------------ */
+html.lenis, html.lenis body { height: auto; }
+html.lenis { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+
+/* ---------- loader + page-transition curtain ------------------------------- */
+.hwm-loader {
+  position: fixed; inset: 0; z-index: 2147483600;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; visibility: hidden;
+  font-family: var(--nb-display, 'Space Grotesk', sans-serif);
+  color: #fbf9ff;
+}
+/* shown from first paint while the page is loading; hidden again by the script
+   (or by the failsafe below if the script never runs) */
+html.hwm-loading .hwm-loader { visibility: visible; pointer-events: auto; animation: hwm-failsafe 0s linear 7s forwards; }
+.hwm-loader.hwm-active { visibility: visible; pointer-events: auto; }
+@keyframes hwm-failsafe { to { visibility: hidden; pointer-events: none; } }
+
+.hwm-panels { position: absolute; inset: 0; display: flex; }
+.hwm-panels i {
+  position: relative; flex: 1 1 0; height: 100%; margin-right: -1px;
+  background: #0b0714;
+  transform: scaleY(0); transform-origin: 50% 0%;
+  will-change: transform;
+}
+html.hwm-loading .hwm-panels i { transform: none; }
+.hwm-panels i::after {       /* gradient lip on the moving edge */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: linear-gradient(110deg, #7c3aed, #ec4899 55%, #fb923c);
+  opacity: .9;
+}
+
+.hwm-core {
+  position: relative; z-index: 1; width: min(520px, 78vw);
+  display: none; flex-direction: column; gap: 18px;
+}
+html.hwm-first .hwm-core { display: flex; }
+.hwm-word {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  font-weight: 700; letter-spacing: -0.04em; line-height: 1;
+}
+.hwm-word b {
+  font-size: clamp(26px, 5vw, 44px); font-weight: 700;
+  background: linear-gradient(100deg, #b9a2ff, #ff9bdc 55%, #ffc08a);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hwm-count { font-size: clamp(44px, 10vw, 96px); font-variant-numeric: tabular-nums; }
+.hwm-count::after { content: '%'; font-size: .32em; margin-left: .12em; opacity: .6; vertical-align: top; }
+.hwm-bar { height: 2px; background: rgba(251, 249, 255, .14); overflow: hidden; border-radius: 2px; }
+.hwm-bar i {
+  display: block; height: 100%; width: 100%;
+  background: linear-gradient(110deg, #7c3aed, #ec4899 55%, #fb923c);
+  transform: scaleX(0); transform-origin: 0 50%;
+}
+
+/* hold the page's own entrance animations until the curtain lifts */
+html.hwm-loading body > :not(.hwm-loader),
+html.hwm-loading body > :not(.hwm-loader) * { animation-play-state: paused !important; }
+
+/* ---------- split headings ---------------------------------------------------- */
+.hwm-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
+.hwm-wi { display: inline-block; will-change: transform; }
+.hwm-split-done .hwm-w { overflow: visible; }
+.hwm-split-done .hwm-wi { will-change: auto; }
+
+/* ---------- tilt ---------------------------------------------------------------- */
+.hwm-tilt-on { transition-property: translate, scale, box-shadow, border-color, background-color !important; }
+
+/* ---------- cursor follower (fine pointers only) ------------------------------- */
+.hwm-cursor, .hwm-dot {
+  position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2147483500;
+  border-radius: 50%; opacity: 0; will-change: transform;
+}
+.hwm-cursor {
+  width: 38px; height: 38px; margin: -19px 0 0 -19px;
+  border: 1.5px solid rgba(201, 168, 255, .9);
+  display: flex; align-items: center; justify-content: center;
+  font: 700 11px/1 var(--nb-display, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: #fff;
+  transition: width .35s cubic-bezier(.22, 1, .36, 1), height .35s cubic-bezier(.22, 1, .36, 1),
+    margin .35s cubic-bezier(.22, 1, .36, 1), background-color .3s, border-color .3s, opacity .3s, scale .2s;
+  mix-blend-mode: difference;
+}
+.hwm-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #ec4899; transition: opacity .3s, scale .25s; }
+.hwm-cursor.hwm-on, .hwm-dot.hwm-on { opacity: 1; }
+.hwm-cursor.hwm-link { width: 62px; height: 62px; margin: -31px 0 0 -31px; background: rgba(201, 168, 255, .18); border-color: transparent; }
+.hwm-cursor.hwm-view {
+  width: 84px; height: 84px; margin: -42px 0 0 -42px; mix-blend-mode: normal;
+  background: linear-gradient(110deg, #7c3aed, #ec4899 55%, #fb923c); border-color: transparent;
+}
+.hwm-cursor span { opacity: 0; scale: .6; transition: opacity .25s, scale .35s cubic-bezier(.34, 1.56, .64, 1); }
+.hwm-cursor.hwm-view span { opacity: 1; scale: 1; }
+.hwm-cursor.hwm-down { scale: .82; }
+.hwm-dot.hwm-hide { scale: 0; }
+
+/* ---------- marquee leans with scroll speed ---------------------------------- */
+.hwm-skew { transform: skewX(calc(var(--hwm-v, 0) * 1deg)); transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+
+/* ---------- small screens / reduced motion / print -------------------------- */
+@media (max-width: 767px) {
+  .hwm-panels i:nth-child(n+4) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="force"]) .hwm-loader, html:not([data-motion="force"]) .hwm-cursor, html:not([data-motion="force"]) .hwm-dot { display: none !important; }
+  html:not([data-motion="force"]).hwm-loading body > :not(.hwm-loader),
+  html:not([data-motion="force"]).hwm-loading body > :not(.hwm-loader) * { animation-play-state: running !important; }
+  html:not([data-motion="force"]) .hwm-skew { transform: none; }
+}
+@media print {
+  .hwm-loader, .hwm-cursor, .hwm-dot { display: none !important; }
+}

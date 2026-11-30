@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themeDist } from './theme.mjs';
+import { brandDist } from './brand.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
@@ -140,6 +141,12 @@ for (const [from, to] of Object.entries(site.redirects || {})) {
 if (process.env.THEME !== 'off') {
   const t = await themeDist(DIST);
   console.log(`Themed ${t.css} stylesheets, ${t.html} pages and ${t.js} scripts`);
+}
+
+// --- site name (BRAND=off keeps the original wording) --------------------
+if (process.env.BRAND !== 'off') {
+  const b = await brandDist(DIST);
+  console.log(`Rebranded ${b.html} pages and ${b.other} data/script files`);
 }
 
 console.log(`Built ${count} pages and ${redirects} redirects into dist/`);

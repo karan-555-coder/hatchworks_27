@@ -215,7 +215,6 @@ a:hover > .nb-img, .nb-img:hover {
 #hwnav .hw-trigger:hover, #hwnav .hw-list > li > a:hover,
 #hwnav .hw-trigger[aria-expanded="true"] {
   background-color: rgba(201, 168, 255, .14) !important;
-  color: #e7dcff !important;
   translate: 0 -1px;
 }
 #hwnav .hw-panel {
@@ -298,6 +297,73 @@ footer a, .hwf-shell a { transition: translate .35s var(--nb-spring), color .2s;
   box-shadow: 0 0 14px rgba(236, 72, 153, .9); pointer-events: none;
 }
 
+/* ---------- day / night mode --------------------------------------------------
+ * The build (scripts/theme.mjs) emits light surfaces and the dark text on them as
+ * rgb(var(--nd-*, <day colour>)). Night mode only has to define that set.        */
+html[data-theme] {
+  color-scheme: dark;
+  color: #ece6fb;
+  --nb-paper: #120c22;
+  --nd-paper: 18, 12, 34;
+  --nd-paper2: 26, 19, 48;
+  --nd-tint: 42, 31, 77;
+  --nd-tintpale: 30, 21, 56;
+  --nd-silver: 47, 38, 71;
+  --nd-line: 47, 38, 71;
+  --nd-rule: 201, 168, 255;
+  --nd-ink-t: 243, 238, 254;
+  --nd-ink2-t: 226, 218, 244;
+  --nd-grey-t: 184, 174, 208;
+  --nd-deep-t: 201, 168, 255;
+  --nd-accent: #c9a8ff;
+  --nd-orange-t: #ff9a7a;
+  --nd-ga: #d9c8ff; --nd-gb: #ff9bdc; --nd-gc: #ffc296;
+
+  --nb-ink-t: var(--nd-ink-t); --nb-ink2-t: var(--nd-ink2-t); --nb-grey-t: var(--nd-grey-t); --nb-deep-t: var(--nd-deep-t);
+  --nb-accent: #c9a8ff; --nb-fg: #f3eefe; --nb-line: #2f2647; --nb-orange-t: #ff9a7a;
+  --nb-ga: #d9c8ff; --nb-gb: #ff9bdc; --nb-gc: #ffc296;
+}
+html[data-theme] { background-color: #120c22; }
+html[data-theme] body { background-color: #120c22; }
+
+/* Day mode: the same dark design, shown inverted (hue kept), so every surface and its text
+   turn light together. Photos, embeds and player videos are inverted back to normal. */
+html[data-theme="light"] { filter: invert(1) hue-rotate(180deg); }
+html[data-theme="light"] img:not(.nb-mono):not(.nb-nokeep),
+html[data-theme="light"] video[controls],
+html[data-theme="light"] iframe,
+html[data-theme="light"] .nb-keep { filter: invert(1) hue-rotate(180deg) !important; }
+html[data-theme="light"] .nb-keep .nb-keep { filter: none !important; }
+/* one-colour dark logos on a dark surface are drawn white (and so turn dark again in day mode) */
+img.nb-ink-light { filter: brightness(0) invert(1) opacity(.9) !important; }
+/* brief cross-fade while switching, so nothing flashes */
+html.hw-theme-swap, html.hw-theme-swap *, html.hw-theme-swap *::before, html.hw-theme-swap *::after {
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease, fill .35s ease, stroke .35s ease !important;
+}
+
+/* the switch in the header */
+#hwnav .hw-theme {
+  flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; margin: 0; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .18) !important; border-radius: 999px !important;
+  background: rgba(201, 168, 255, .12) !important; color: #d9c8ff !important;
+  transition: background-color .25s, color .25s, border-color .25s, scale .3s var(--nb-spring);
+}
+#hwnav .hw-theme:hover { background: rgba(201, 168, 255, .2) !important; border-color: rgba(201, 168, 255, .5) !important; scale: 1.06; }
+#hwnav .hw-theme:active { scale: .94; }
+#hwnav .hw-theme svg { position: absolute; transition: opacity .3s, rotate .5s var(--nb-spring), scale .5s var(--nb-spring); }
+#hwnav .hw-theme .hw-theme-label { display: none; }
+/* day shows the moon (what you switch to); night shows the sun */
+#hwnav .hw-theme .hw-theme-sun { opacity: 0; rotate: -90deg; scale: .4; }
+html[data-theme="dark"] #hwnav .hw-theme { color: #ffd9a0 !important; }
+html[data-theme="dark"] #hwnav .hw-theme .hw-theme-sun { opacity: 1; rotate: 0deg; scale: 1; }
+html[data-theme="dark"] #hwnav .hw-theme .hw-theme-moon { opacity: 0; rotate: 90deg; scale: .4; }
+@media (max-width: 1159px) {
+  #hwnav .hw-theme { margin-left: auto; }
+  #hwnav .hw-burger { margin-left: 0 !important; }
+}
+@media print { #hwnav .hw-theme { display: none !important; } }
+
 /* ---------- small screens ----------------------------------------------------- */
 @media (max-width: 767px) {
   .nb-card { border-radius: 18px !important; }
@@ -309,11 +375,11 @@ footer a, .hwf-shell a { transition: translate .35s var(--nb-spring), color .2s;
 
 /* ---------- motion preferences / print ----------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .nb-in, .nb-shape, .nb-shape *, .nb-gradtext, .hw-ann { animation: none !important; }
-  .nb-wait { opacity: 1 !important; }
-  .nb-shape { translate: none; }
-  .nb-btn, .nb-card, .nb-img, .nb-pill { transition: none !important; }
-  .nb-cursor { display: none; }
+  html:not([data-motion="force"]) .nb-in, html:not([data-motion="force"]) .nb-shape, html:not([data-motion="force"]) .nb-shape *, html:not([data-motion="force"]) .nb-gradtext, html:not([data-motion="force"]) .hw-ann { animation: none !important; }
+  html:not([data-motion="force"]) .nb-wait { opacity: 1 !important; }
+  html:not([data-motion="force"]) .nb-shape { translate: none; }
+  html:not([data-motion="force"]) .nb-btn, html:not([data-motion="force"]) .nb-card, html:not([data-motion="force"]) .nb-img, html:not([data-motion="force"]) .nb-pill { transition: none !important; }
+  html:not([data-motion="force"]) .nb-cursor { display: none; }
 }
 @media print {
   .nb-deco-layer, .nb-progress, .nb-cursor { display: none !important; }
