@@ -18,16 +18,16 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export const PALETTE = {
-  glow: '#c9a8ff',       // accent on dark surfaces
-  violet: '#6d28d9',     // accent on light surfaces
-  brand: '#b9a2ff',      // accent fills (buttons, badges) - carries dark text
-  mid: '#7c3aed',        // accent inside gradients / illustrations
-  soft: '#a78bfa',
-  tint: '#e9dfff', tintPale: '#f5f0ff',
-  indigo: '#2e1a78', blue: '#4c2fc4',
-  orange: '#ff6b4a',
-  paper: '#fbf9ff', paper2: '#f1ebfb', line: '#e3daf5',
-  ink: '#0b0714', ink2: '#16102a', inkLine: '#2f2647',
+  glow: '#8fd3ff',       // accent on dark surfaces
+  violet: '#1d4ed8',     // accent on light surfaces
+  brand: '#7cc4ff',      // accent fills (buttons, badges) - carries dark text
+  mid: '#2f6bff',        // accent inside gradients / illustrations
+  soft: '#60a5fa',
+  tint: '#dbeafe', tintPale: '#eff6ff',
+  indigo: '#0f2a6b', blue: '#1e40af',
+  orange: '#ffb020',
+  paper: '#f7faff', paper2: '#e9f0fb', line: '#d6e2f5',
+  ink: '#050a18', ink2: '#0c1530', inkLine: '#1f2c4d',
 };
 const P = PALETTE;
 
@@ -38,11 +38,11 @@ const P = PALETTE;
 const KEEP = '--nb-ink-t:initial;--nb-ink2-t:initial;--nb-grey-t:initial;--nb-deep-t:initial';
 const FLIP = '--nb-ink-t:var(--nd-ink-t);--nb-ink2-t:var(--nd-ink2-t);--nb-grey-t:var(--nd-grey-t);--nb-deep-t:var(--nd-deep-t)';
 const CTX = {
-  keep: `--nb-accent:${P.violet};--nb-fg:${P.ink};--nb-line:${P.line};--nb-orange-t:#e2552f;--nb-ga:#6d28d9;--nb-gb:#db2777;--nb-gc:#f26a2e;${KEEP}`,
-  dark: `--nb-accent:${P.glow};--nb-white:${P.paper};--nb-fg:${P.paper};--nb-line:${P.inkLine};--nb-orange-t:#ff9a7a;--nb-ga:#d9c8ff;--nb-gb:#ff9bdc;--nb-gc:#ffc296`,
-  light: `--nb-accent:var(--nd-accent,${P.violet});--nb-white:${P.paper};--nb-fg:rgb(var(--nd-ink-t,11,7,20));--nb-line:rgb(var(--nd-line,227,218,245));--nb-orange-t:var(--nd-orange-t,#e2552f);--nb-ga:var(--nd-ga,#6d28d9);--nb-gb:var(--nd-gb,#db2777);--nb-gc:var(--nd-gc,#f26a2e);${FLIP}`,
-  brand: `--nb-accent:${P.indigo};--nb-white:${P.ink};--nb-fg:${P.ink};--nb-line:#8f76e0;--nb-orange-t:${P.ink};--nb-ga:${P.ink};--nb-gb:${P.indigo};--nb-gc:${P.ink};${KEEP}`,
-  orange: `--nb-accent:${P.ink};--nb-white:${P.ink};--nb-fg:${P.ink};--nb-line:#d9512f;--nb-orange-t:${P.ink};--nb-ga:${P.ink};--nb-gb:${P.ink};--nb-gc:${P.ink};${KEEP}`,
+  keep: `--nb-accent:${P.violet};--nb-fg:${P.ink};--nb-line:${P.line};--nb-orange-t:#b45309;--nb-ga:#1d4ed8;--nb-gb:#0891b2;--nb-gc:#4d7c0f;${KEEP}`,
+  dark: `--nb-accent:${P.glow};--nb-white:${P.paper};--nb-fg:${P.paper};--nb-line:${P.inkLine};--nb-orange-t:#ffd27a;--nb-ga:#9cc7ff;--nb-gb:#67e8f9;--nb-gc:#c6f76a`,
+  light: `--nb-accent:var(--nd-accent,${P.violet});--nb-white:${P.paper};--nb-fg:rgb(var(--nd-ink-t,5,10,24));--nb-line:rgb(var(--nd-line,214,226,245));--nb-orange-t:var(--nd-orange-t,#b45309);--nb-ga:var(--nd-ga,#1d4ed8);--nb-gb:var(--nd-gb,#0891b2);--nb-gc:var(--nd-gc,#4d7c0f);${FLIP}`,
+  brand: `--nb-accent:${P.indigo};--nb-white:${P.ink};--nb-fg:${P.ink};--nb-line:#4f8fe0;--nb-orange-t:${P.ink};--nb-ga:${P.ink};--nb-gb:${P.indigo};--nb-gc:${P.ink};${KEEP}`,
+  orange: `--nb-accent:${P.ink};--nb-white:${P.ink};--nb-fg:${P.ink};--nb-line:#c98a10;--nb-orange-t:${P.ink};--nb-ga:${P.ink};--nb-gb:${P.ink};--nb-gc:${P.ink};${KEEP}`,
 };
 
 // ---- colour parsing -----------------------------------------------------------------
@@ -124,9 +124,9 @@ function mapColor(tok, role, name = '') {
     case 'text':
       if (f === 'white') return solid ? `var(--nb-white,${P.paper})` : withAlpha(P.paper, a);
       if (f === 'teal' || f === 'blue') return solid ? `var(--nb-accent,${P.violet})` : withAlpha(P.mid, a);
-      if (f === 'orange') return solid ? `var(--nb-orange-t,#e2552f)` : withAlpha(P.orange, a);
+      if (f === 'orange') return solid ? `var(--nb-orange-t,#b45309)` : withAlpha(P.orange, a);
       if (f === 'ink') return tk('--nb-ink-t', hexRgb(P.ink), a);
-      if (f === 'ink2') return tk('--nb-ink2-t', [29, 23, 48], a);
+      if (f === 'ink2') return tk('--nb-ink2-t', [16, 26, 52], a);
       if (f === 'deep') return tk('--nb-deep-t', hexRgb(P.violet), a);
       // greys, and the muted slate tones used for secondary copy
       if (f === 'grey' || (f === 'other' && hsl(r, g, b)[1] < 0.35 && hsl(r, g, b)[2] < 0.5)) return tk('--nb-grey-t', [r, g, b].map(Math.round), a);
@@ -307,7 +307,7 @@ export function themeDecls(body) {
     return lead + rawProp + ':' + v;
   });
   let res = out.join(';');
-  const extra = surface ? CTX[surface] : whiteText ? `--nb-accent:${P.glow};--nb-line:${P.inkLine};--nb-orange-t:#ff9a7a;--nb-ga:#d9c8ff;--nb-gb:#ff9bdc;--nb-gc:#ffc296` : '';
+  const extra = surface ? CTX[surface] : whiteText ? `--nb-accent:${P.glow};--nb-line:${P.inkLine};--nb-orange-t:#ffd27a;--nb-ga:#9cc7ff;--nb-gb:#67e8f9;--nb-gc:#c6f76a` : '';
   if (extra) res = res.replace(/;?\s*$/, '') + ';' + extra;
   else if (!changed) return body;
   return res;
@@ -351,7 +351,7 @@ export function themeJs(js) {
 }
 
 // ---- dist walker --------------------------------------------------------------------
-const SKIP = new Set(['aurora.css', 'aurora.js', 'motion.css', 'motion.js']);
+const SKIP = new Set(['aurora.css', 'aurora.js', 'motion.css', 'motion.js', 'pulse.css', 'pulse.js']);
 
 export async function themeDist(dist) {
   let css = 0, html = 0, js = 0;

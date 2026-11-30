@@ -19,8 +19,8 @@ const isUrl = v => /^(?:[a-z]+:)?\/\//i.test(v) || v.startsWith('/');
 
 // logo files that are overwritten in place (same paths, so no markup changes)
 const LOGOS = {
-  'assets/wp-content/uploads/2021/04/HatchWorks-AIor.svg': ['#ffffff', '#ff7a45'],
-  'assets/wp-content/uploads/2026/04/HatchWorks-AIor.svg': ['#ffffff', '#ff7a45'],
+  'assets/wp-content/uploads/2021/04/HatchWorks-AIor.svg': ['#ffffff', '#22d3ee'],
+  'assets/wp-content/uploads/2026/04/HatchWorks-AIor.svg': ['#ffffff', '#22d3ee'],
   'assets/wp-content/uploads/2024/07/HatchWorks-AI.svg': ['#ffffff', '#ffffff'],
   'assets/wp-content/uploads/2024/06/HatchworksAI.svg': ['#373a44', '#373a44'],
 };
@@ -30,7 +30,7 @@ const wordmark = (ink, accent) =>
   `${NAME}<tspan fill="${accent}" font-weight="400"> AI</tspan></text></svg>\n`;
 const FAVICON =
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
-  `<stop offset="0" stop-color="#7c3aed"/><stop offset=".55" stop-color="#ec4899"/><stop offset="1" stop-color="#fb923c"/></linearGradient></defs>` +
+  `<stop offset="0" stop-color="#2f6bff"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#b6f24a"/></linearGradient></defs>` +
   `<rect width="64" height="64" rx="14" fill="url(#g)"/><text x="32" y="46" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="42" font-weight="700" fill="#fff">G</text></svg>\n`;
 
 function brandHtml(html) {

@@ -526,3 +526,173 @@
 window._googlesitekit = window._googlesitekit || {};
 window._googlesitekit.contentEvents = {"postID":15878,"isReadableSinglePost":false,"hasVimeoEmbed":false,"wordCount":0,"estimatedReadTimeSeconds":0,"isLastPageOfMultiPagePost":false,"readTimeThresholdPercent":85,"minimumReadTimeSeconds":5};
 //# sourceURL=googlesitekit-events-provider-content-events-js-before
+;
+/* Infinity artwork: beads of light run along the loop, throw sparks, then settle (10s cycle).
+   Presentation only: a canvas laid over the image, nothing else is touched. */
+(function () {
+  'use strict';
+  function start() {
+    var media = document.querySelector('.hwh-pos-media');
+    var img = media && media.querySelector('img');
+    if (!img || media.querySelector('.hwh-inf-fx') || !('IntersectionObserver' in window)) return;
+    var forced = document.documentElement.getAttribute('data-motion') === 'force';
+    if (!forced && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    var cv = document.createElement('canvas');
+    cv.className = 'hwh-inf-fx';
+    cv.setAttribute('aria-hidden', 'true');
+    media.appendChild(cv);
+    var g = cv.getContext('2d');
+    if (!g) return;
+
+    var IW = 1345, PAD = 0.16, TAU = Math.PI * 2;
+    var S = 1, off = 0, lastKey = '';
+
+    // the loop as drawn in the artwork, in image pixels
+    function pt(t) {
+      var s = Math.sin(t), c = Math.cos(t), d = 1 + s * s;
+      var lx = c / d, ly = s * c / d;
+      var a = lx >= 0 ? 500 : 560, ky = lx >= 0 ? 1.08 : 1.12;
+      return [800 + a * lx, 590 + a * ky * ly - 18 * Math.abs(lx)];
+    }
+    function layout() {
+      var w = img.offsetWidth, h = img.offsetHeight;
+      if (!w || !h) return false;
+      var key = w + '|' + h + '|' + img.offsetLeft + '|' + img.offsetTop;
+      if (key === lastKey) return true;
+      lastKey = key;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), pad = Math.round(w * PAD);
+      cv.style.left = (img.offsetLeft - pad) + 'px';
+      cv.style.top = (img.offsetTop - pad) + 'px';
+      cv.style.width = (w + pad * 2) + 'px';
+      cv.style.height = (h + pad * 2) + 'px';
+      cv.width = Math.round((w + pad * 2) * dpr);
+      cv.height = Math.round((h + pad * 2) * dpr);
+      S = w / IW * dpr; off = pad * dpr;
+      return true;
+    }
+
+    // soft glow sprites, one per colour
+    var COLS = [[95, 245, 255], [70, 170, 255], [190, 130, 255], [255, 140, 230], [150, 255, 240]];
+    // day mode shows the page inverted, so a white-hot core would turn black there: keep cores coloured
+    function makeSprites(day) {
+      return COLS.map(function (c) {
+        var s = document.createElement('canvas'); s.width = s.height = 64;
+        var x = s.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+        var rgb = c.join(',');
+        gr.addColorStop(0, day ? 'rgba(' + rgb + ',1)' : 'rgba(255,255,255,1)');
+        gr.addColorStop(0.18, 'rgba(' + rgb + (day ? ',.9)' : ',.95)'));
+        gr.addColorStop(0.45, 'rgba(' + rgb + (day ? ',.22)' : ',.32)'));
+        gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+        x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+        return s;
+      });
+    }
+    var nightSprites = makeSprites(false), daySprites = makeSprites(true), sprites = nightSprites, day = false;
+    function dot(x, y, r, col, alpha) {
+      if (alpha <= 0.01) return;
+      g.globalAlpha = alpha > 1 ? 1 : alpha;
+      var R = r * S * 3;
+      g.drawImage(sprites[col], off + x * S - R, off + y * S - R, R * 2, R * 2);
+    }
+
+    var rnd = Math.random, i;
+    var beads = [];
+    for (i = 0; i < 54; i++) {
+      var big = rnd() < 0.2;
+      beads.push({ u: (i + rnd() * 0.7) / 54, r: big ? 6 + rnd() * 4 : 2.2 + rnd() * 3, col: rnd() < 0.62 ? 0 : rnd() < 0.5 ? 2 : rnd() < 0.5 ? 3 : 4, th: rnd(), tw: rnd() * TAU, ts: 1.5 + rnd() * 3 });
+    }
+    var comets = [{ u: 0, lap: 3.6, col: 0 }, { u: 0.37, lap: 4.4, col: 2 }, { u: 0.71, lap: 5.2, col: 4 }];
+    var sparks = [];
+
+    function smooth(a, b, x) { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+
+    var visible = false, raf = 0, last = 0, clock = 0, hover = 0, hovering = false, emit = 0;
+    media.addEventListener('pointerenter', function () { hovering = true; });
+    media.addEventListener('pointerleave', function () { hovering = false; });
+
+    function frame(now) {
+      raf = 0;
+      if (!visible || document.hidden) return;
+      raf = requestAnimationFrame(frame);
+      var dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (!layout()) return;
+      clock += dt;
+      hover += ((hovering ? 1 : 0) - hover) * Math.min(1, dt * 3);
+      var c = clock % 10;
+      var e = Math.max(smooth(1.0, 3.0, c) * (1 - smooth(6.6, 8.8, c)), hover);
+
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+      g.clearRect(0, 0, cv.width, cv.height);
+      if (e < 0.004 && !sparks.length) return;
+      day = document.documentElement.getAttribute('data-theme') === 'light';
+      sprites = day ? daySprites : nightSprites;
+      g.globalCompositeOperation = day ? 'source-over' : 'lighter';
+
+      // the loop itself lights up
+      var k, p;
+      g.beginPath();
+      for (k = 0; k <= 140; k++) { p = pt(k / 140 * TAU); if (k) g.lineTo(off + p[0] * S, off + p[1] * S); else g.moveTo(off + p[0] * S, off + p[1] * S); }
+      g.lineJoin = 'round';
+      g.strokeStyle = 'rgb(70,200,255)';
+      g.globalAlpha = 0.10 * e; g.lineWidth = 16 * S; g.stroke();
+      g.globalAlpha = 0.22 * e; g.lineWidth = 6 * S; g.stroke();
+      g.strokeStyle = day ? 'rgb(95,225,255)' : 'rgb(190,250,255)';
+      g.globalAlpha = 0.5 * e; g.lineWidth = 1.6 * S; g.stroke();
+
+      // beads strung along it, flowing
+      var flow = clock / 11;
+      for (k = 0; k < beads.length; k++) {
+        var b = beads[k];
+        var a = (e - b.th * 0.55) / 0.45; if (a <= 0) continue; if (a > 1) a = 1;
+        p = pt((b.u + flow) * TAU);
+        var tw = 0.72 + 0.28 * Math.sin(clock * b.ts + b.tw);
+        dot(p[0], p[1], b.r * (0.85 + 0.25 * tw), b.col, a * tw);
+      }
+
+      // comets with tails
+      for (k = 0; k < comets.length; k++) {
+        var cm = comets[k], head = (cm.u + clock / cm.lap) * TAU;
+        for (var j = 0; j < 30; j++) {
+          p = pt(head - j * 0.03);
+          var f = 1 - j / 30;
+          dot(p[0], p[1], 2 + 7 * f * f, cm.col, e * f * f * (day ? 0.5 : 0.9));
+        }
+      }
+
+      // sparks thrown off the loop
+      emit += dt * 34 * e;
+      while (emit >= 1 && sparks.length < 160) {
+        emit -= 1;
+        var t0 = rnd() * TAU, p0 = pt(t0), p1 = pt(t0 + 0.02);
+        var tx = p1[0] - p0[0], ty = p1[1] - p0[1], tl = Math.sqrt(tx * tx + ty * ty) || 1;
+        var side = rnd() < 0.5 ? -1 : 1, sp = 30 + rnd() * 150, mix = (rnd() - 0.5) * 1.2;
+        sparks.push({ x: p0[0], y: p0[1], vx: (-ty / tl * side + tx / tl * mix) * sp, vy: (tx / tl * side + ty / tl * mix) * sp, life: 0, max: 0.7 + rnd() * 1.5, r: 1.2 + rnd() * 2.6, col: rnd() < 0.7 ? 0 : (2 + (rnd() * 3 | 0)), streak: rnd() < 0.28 });
+      }
+      if (emit > 1) emit = 1;
+      for (k = sparks.length - 1; k >= 0; k--) {
+        var s = sparks[k];
+        s.life += dt;
+        if (s.life >= s.max) { sparks.splice(k, 1); continue; }
+        s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 1 - dt * 0.9; s.vy *= 1 - dt * 0.9;
+        var q = s.life / s.max, al = (q < 0.15 ? q / 0.15 : 1 - (q - 0.15) / 0.85);
+        if (s.streak) {
+          g.globalAlpha = al * 0.7;
+          g.strokeStyle = day ? 'rgb(95,225,255)' : 'rgb(190,245,255)'; g.lineWidth = 1.4 * S; g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(off + s.x * S, off + s.y * S);
+          g.lineTo(off + (s.x - s.vx * 0.09) * S, off + (s.y - s.vy * 0.09) * S);
+          g.stroke();
+        }
+        dot(s.x, s.y, s.r, s.col, al);
+      }
+    }
+    function kick() { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+    new IntersectionObserver(function (en) { visible = en[0].isIntersecting; kick(); }, { rootMargin: '80px' }).observe(media);
+    document.addEventListener('visibilitychange', kick);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();

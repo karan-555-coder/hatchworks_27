@@ -146,6 +146,7 @@
 .hwh.hwh.hwh .hwh-pos-grid{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:56px; align-items:center;}
 .hwh.hwh.hwh .hwh-pos-media{position:relative; border:0; border-radius:0; overflow:visible; background:transparent; box-shadow:none;}
 .hwh.hwh.hwh .hwh-pos-media img{width:100%; height:auto; object-fit:contain; display:block; filter:drop-shadow(0 26px 50px rgba(0,0,0,.55));}
+.hwh.hwh.hwh .hwh-pos-media .hwh-inf-fx{position:absolute; display:block; max-width:none; pointer-events:none; z-index:2;}
 .hwh.hwh.hwh .hwh-pos-eyebrow{display:flex; align-items:center; gap:10px; font-family:var(--fd); font-size:.75rem; letter-spacing:.18em; text-transform:uppercase; color:var(--label); margin-bottom:26px;}
 .hwh.hwh.hwh .hwh-dot{width:7px; height:7px; border-radius:50%; background:var(--teal); box-shadow:0 0 0 4px rgba(58,189,188,.16); animation:hwh-pulse 3s ease-in-out infinite;}
 @keyframes hwh-pulse{0%,100%{box-shadow:0 0 0 4px rgba(58,189,188,.16);}50%{box-shadow:0 0 0 8px rgba(58,189,188,.05);}}
