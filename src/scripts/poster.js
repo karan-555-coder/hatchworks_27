@@ -1,10 +1,10 @@
 /*
- * "Studio" effects (no dependencies). Loaded after scripts/aurora.js.
+ * "Poster" effects (no dependencies). Loaded after scripts/aurora.js.
  * Presentation only, on injected aria-hidden layers that ignore the pointer:
- *   - a film-grain overlay and a thin ring where you click
+ *   - a faint 12-column grid over the page and a square ping where you click
  *   - line icons that draw themselves on scroll and again on hover
  *   - a shimmer on images that are still loading
- *   - a dot grid in the hero that ripples and reacts to the pointer
+ *   - contour lines in the hero that drift like terrain and rise under the pointer
  * Nothing here adds, removes or rewrites page content.
  */
 (function () {
@@ -16,27 +16,27 @@
   var fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
   var SKIP = '.hwm-loader, .nb-deco-layer, .nb-shape, .hwm-cursor, #hwnav .hw-theme, [class*="swiper"], [class*="slick"]';
 
-  // ---- grain + click ring ---------------------------------------------------------------
-  var grain = doc.createElement('div');
-  grain.className = 'st-grain'; grain.setAttribute('aria-hidden', 'true');
-  body.appendChild(grain);
+  // ---- column grid + click ping -----------------------------------------------------------
+  var cols = doc.createElement('div');
+  cols.className = 'po-cols'; cols.setAttribute('aria-hidden', 'true');
+  body.appendChild(cols);
 
   if (fine) {
     doc.addEventListener('pointerdown', function (ev) {
       if (ev.pointerType && ev.pointerType !== 'mouse') return;
-      var ring = doc.createElement('div');
-      ring.className = 'st-ring'; ring.setAttribute('aria-hidden', 'true');
-      ring.style.left = ev.clientX + 'px'; ring.style.top = ev.clientY + 'px';
-      body.appendChild(ring);
-      setTimeout(function () { if (ring.parentNode) ring.parentNode.removeChild(ring); }, 650);
+      var ping = doc.createElement('div');
+      ping.className = 'po-ping'; ping.setAttribute('aria-hidden', 'true');
+      ping.style.left = ev.clientX + 'px'; ping.style.top = ev.clientY + 'px';
+      body.appendChild(ping);
+      setTimeout(function () { if (ping.parentNode) ping.parentNode.removeChild(ping); }, 600);
     }, { passive: true });
   }
 
   // ---- self-drawing strokes ----------------------------------------------------------------
   function strokes(svg) {
-    if (svg.__stS) return svg.__stS;
+    if (svg.__poS) return svg.__poS;
     var out = [], els = svg.querySelectorAll('path,line,polyline,polygon,circle,rect,ellipse');
-    svg.__stS = out;
+    svg.__poS = out;
     if (!els.length || els.length > 40 || svg.querySelector('animate,animateTransform,animateMotion')) return out;
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
@@ -51,8 +51,8 @@
   }
   function draw(svg) {
     var list = strokes(svg);
-    if (!list.length || svg.__stBusy) return;
-    svg.__stBusy = true;
+    if (!list.length || svg.__poBusy) return;
+    svg.__poBusy = true;
     list.forEach(function (it) {
       var s = it[0].style;
       s.transition = 'none'; s.strokeDasharray = it[1]; s.strokeDashoffset = it[1];
@@ -60,13 +60,13 @@
     svg.getBoundingClientRect();                    // commit the hidden state before animating
     list.forEach(function (it, i) {
       var s = it[0].style;
-      s.transition = 'stroke-dashoffset 1s cubic-bezier(.7,0,.2,1) ' + Math.min(i, 8) * 70 + 'ms';
+      s.transition = 'stroke-dashoffset .9s cubic-bezier(.16,1,.3,1) ' + Math.min(i, 8) * 70 + 'ms';
       s.strokeDashoffset = '0';
     });
     setTimeout(function () {
       list.forEach(function (it) { var s = it[0].style; s.transition = ''; s.strokeDasharray = ''; s.strokeDashoffset = ''; });
-      svg.__stBusy = false;
-    }, 1800);
+      svg.__poBusy = false;
+    }, 1700);
   }
   var sio = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
@@ -79,8 +79,8 @@
     var svgs = doc.querySelectorAll('svg');
     for (var i = 0; i < svgs.length; i++) {
       var svg = svgs[i];
-      if (svg.__stSeen || svg.closest(SKIP)) continue;
-      svg.__stSeen = true;
+      if (svg.__poSeen || svg.closest(SKIP)) continue;
+      svg.__poSeen = true;
       var r = svg.getBoundingClientRect();
       if (r.width < 14 || r.width > 420 || r.height > 420) continue;
       sio.observe(svg);
@@ -101,10 +101,10 @@
     var imgs = doc.querySelectorAll('img');
     for (var i = 0; i < imgs.length; i++) {
       var img = imgs[i];
-      if (img.__stSk || img.complete || img.closest(SKIP)) continue;
-      img.__stSk = true;
-      img.classList.add('st-skel');
-      var done = function () { this.classList.remove('st-skel'); };
+      if (img.__poSk || img.complete || img.closest(SKIP)) continue;
+      img.__poSk = true;
+      img.classList.add('po-skel');
+      var done = function () { this.classList.remove('po-skel'); };
       img.addEventListener('load', done); img.addEventListener('error', done);
     }
   }
@@ -114,20 +114,20 @@
   if (doc.readyState === 'complete') setTimeout(start, 600);
   else window.addEventListener('load', function () { setTimeout(start, 600); });
 
-  // ---- hero dot grid --------------------------------------------------------------------------
+  // ---- hero contour lines ----------------------------------------------------------------------
   var host = doc.querySelector('.hwh-hero-mesh') || doc.querySelector('.hwh-hero');
   if (!host) return;
   var cv = doc.createElement('canvas');
-  cv.className = 'st-dots'; cv.setAttribute('aria-hidden', 'true');
+  cv.className = 'po-topo'; cv.setAttribute('aria-hidden', 'true');
   var ctx = cv.getContext && cv.getContext('2d');
   if (!ctx) return;
   host.appendChild(cv);
 
-  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), GAP = 30;
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), LINES = 26;
   function size() {
     var r = host.getBoundingClientRect();
     W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-    GAP = W < 768 ? 24 : 30;
+    LINES = W < 768 ? 15 : 26;
     cv.width = W * dpr; cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -140,29 +140,50 @@
     mx = ev.clientX - r.left; my = ev.clientY - r.top;
   }, { passive: true });
 
-  var visible = false, running = false, REACH = 170;
+  // A field of short needles: they sway in a slow current, and swing round to point at the
+  // pointer when it comes near, like filings around a magnet.
+  var visible = false, running = false, REACH = 430;
   function frame(ms) {
     if (!visible) { running = false; return; }
-    var t = ms * 0.001;
-    if (ex < -9000) { ex = mx; ey = my; } else { ex += (mx - ex) * 0.12; ey += (my - ey) * 0.12; }
+    var t = ms * 0.001, has = mx > -9000;
+    if (ex < -9000) { ex = mx; ey = my; } else { ex += (mx - ex) * 0.1; ey += (my - ey) * 0.1; }
     ctx.clearRect(0, 0, W, H);
-    var ox = (W % GAP) / 2, oy = (H % GAP) / 2;
+    ctx.lineCap = 'round';
+    var GAP = W < 768 ? 34 : 46, ox = (W % GAP) / 2, oy = (H % GAP) / 2, hot = [];
+    ctx.beginPath();
     for (var y = oy; y < H; y += GAP) {
       for (var x = ox; x < W; x += GAP) {
-        // a slow diagonal swell, plus one ring that travels out from the centre
-        var swell = Math.sin(x * 0.011 + y * 0.016 - t * 0.9) * 0.5 + 0.5;
-        var dc = Math.sqrt((x - W / 2) * (x - W / 2) + (y - H / 2) * (y - H / 2));
-        var ring = Math.max(0, 1 - Math.abs(dc - ((t * 120) % (W * 0.9))) / 70);
-        var r = 0.9 + swell * 0.7 + ring * 1.3, a = 0.1 + swell * 0.1 + ring * 0.22;
-        var dx = x - ex, dy = y - ey, d = Math.sqrt(dx * dx + dy * dy), px = x, py = y, hot = 0;
-        if (d < REACH) {
-          hot = 1 - d / REACH; hot = hot * hot;
-          r += hot * 3.4;
-          if (d > 0.01) { px += (dx / d) * hot * 9; py += (dy / d) * hot * 9; }
+        var idle = Math.sin(x * 0.0042 + t * 0.45) * 1.25 + Math.cos(y * 0.0065 - t * 0.33) * 1.25;
+        var vx = Math.cos(idle), vy = Math.sin(idle), w = 0;
+        if (has) {
+          var dx = ex - x, dy = ey - y, d = Math.sqrt(dx * dx + dy * dy);
+          if (d < REACH && d > 0.5) {
+            w = 1 - d / REACH; w = w * Math.sqrt(w);
+            vx = vx * (1 - w) + (dx / d) * w; vy = vy * (1 - w) + (dy / d) * w;
+            var n = Math.sqrt(vx * vx + vy * vy) || 1; vx /= n; vy /= n;
+          }
         }
+        var len = 8 + w * 13;
+        if (w > 0.22) { hot.push(x, y, vx, vy, len, w); continue; }
+        ctx.moveTo(x - vx * len, y - vy * len);
+        ctx.lineTo(x + vx * len, y + vy * len);
+      }
+    }
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(242,239,228,0.2)';
+    ctx.stroke();
+    for (var i = 0; i < hot.length; i += 6) {
+      var hx = hot[i], hy = hot[i + 1], ux = hot[i + 2], uy = hot[i + 3], hl = hot[i + 4], hw = hot[i + 5];
+      ctx.beginPath();
+      ctx.moveTo(hx - ux * hl, hy - uy * hl);
+      ctx.lineTo(hx + ux * hl, hy + uy * hl);
+      ctx.lineWidth = 1.5 + hw * 2;
+      ctx.strokeStyle = 'rgba(245,213,71,' + Math.min(1, 0.3 + hw * 0.9).toFixed(3) + ')';
+      ctx.stroke();
+      if (hw > 0.55) {                                // a tomato head on the needles closest in
         ctx.beginPath();
-        ctx.fillStyle = hot > 0.04 ? 'rgba(228,87,46,' + Math.min(1, a + hot).toFixed(3) + ')' : 'rgba(244,238,227,' + a.toFixed(3) + ')';
-        ctx.arc(px, py, r, 0, 6.2832);
+        ctx.fillStyle = 'rgba(255,106,61,' + hw.toFixed(3) + ')';
+        ctx.arc(hx + ux * hl, hy + uy * hl, 2 + hw * 2, 0, 6.2832);
         ctx.fill();
       }
     }
@@ -170,7 +191,7 @@
   }
   new IntersectionObserver(function (entries) {
     visible = entries[0].isIntersecting && !doc.hidden;
-    if (visible && !running) { running = true; size(); requestAnimationFrame(frame); cv.classList.add('st-on'); }
+    if (visible && !running) { running = true; size(); requestAnimationFrame(frame); cv.classList.add('po-on'); }
   }, { threshold: 0 }).observe(host);
   doc.addEventListener('visibilitychange', function () {
     if (doc.hidden) { visible = false; return; }

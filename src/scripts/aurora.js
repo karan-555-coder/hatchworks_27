@@ -262,8 +262,8 @@
   });
 
   // ---- animated shapes -----------------------------------------------------------
-  var GRAD = '<defs><linearGradient id="GID" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3ede2"/>' +
-    '<stop offset=".55" stop-color="#ff7d54"/><stop offset="1" stop-color="#ff7d54"/></linearGradient></defs>';
+  var GRAD = '<defs><linearGradient id="GID" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d547"/>' +
+    '<stop offset=".55" stop-color="#f5d547"/><stop offset="1" stop-color="#f5d547"/></linearGradient></defs>';
   var SPARK = 'M50 2C54 34 66 46 98 50 66 54 54 66 50 98 46 66 34 54 2 50 34 46 46 34 50 2Z';
   var SHAPES = [
     ['nb-a-twinkle', '<path d="' + SPARK + '" fill="url(#GID)"/>'],
@@ -373,7 +373,7 @@
   doc.addEventListener('scrollend', sweep, { passive: true, capture: true });
 
   // ---- button press burst -----------------------------------------------------------
-  var BURST = ['#f3ede2', '#ff7d54', '#ff7d54', '#ffffff'];
+  var BURST = ['#f5d547', '#f5d547', '#f5d547', '#ffffff'];
   doc.addEventListener('pointerdown', function (ev) {
     if (reduce || !ev.target || !ev.target.closest) return;
     var btn = ev.target.closest('.nb-btn, .elementor-button, .hs-button, input[type="submit"], button[type="submit"]');
